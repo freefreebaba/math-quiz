@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>小五代數：智能教學挑戰站</title>
+    <style>
+        :root { --p: #6c5ce7; --s: #00b894; --w: #d63031; --teach: #0984e3; }
+        body { font-family: '微軟正黑體', sans-serif; background: #f0f2f5; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; width: 100%; max-width: 600px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; position: relative; }
+        .header { background: var(--p); color: white; padding: 15px; text-align: center; }
+        .content { padding: 25px; text-align: center; }
+        .story-box { background: #f8f9fa; border-left: 5px solid var(--p); padding: 15px; text-align: left; margin-bottom: 15px; font-size: 18px; }
+        .eq-display { font-size: 32px; font-weight: bold; margin: 15px 0; }
+        input { font-size: 26px; width: 100px; text-align: center; border: 2px solid #ddd; border-radius: 10px; padding: 5px; }
+        
+        /* 教學彈窗樣式 */
+        #teaching-box { display: none; background: #ebf5ff; border: 2px solid var(--teach); border-radius: 15px; padding: 15px; margin: 15px 0; text-align: left; animation: fadeIn 0.5s; }
+        .balance-tip { background: white; padding: 10px; border-radius: 8px; margin-top: 10px; border: 1px dashed var(--teach); }
+        
+        button { padding: 10px 20px; font-size: 16px; border: none; border-radius: 50px; cursor: pointer; color: white; font-weight: bold; margin: 5px; }
+        .btn-submit { background: var(--s); }
+        .btn-teach { background: var(--teach); }
+        .btn-next { background: #636e72; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header"><h2>🍎 代數：邊做邊學</h2></div>
+    <div class="content">
+        <div style="font-weight:bold; color:var(--p)">得分：<span id="scoreDisplay">0</span></div>
+        <div class="story-box" id="storyText">出題中...</div>
+        <div class="eq-display" id="eqDisplay">x = ?</div>
+        
+        <input type="number" id="ansInput" placeholder="?">
+        
+        <div id="teaching-box">
+            <b style="color:var(--teach)">💡 老師的話：</b>
+            <div id="teachContent"></div>
+            <div class="balance-tip">
+                ⚖️ <b>天平原理：</b> 等號就像天平。如果你把左邊的「加」搬到右邊，就要變成「減」才能保持平衡喔！
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-submit" onclick="handleCheck()">提交答案</button>
+            <button class="btn-teach" onclick="showHelp()">不懂這題？</button>
+            <button class="btn-next" onclick="generate()">跳過此題</button>
+        </div>
+        <div id="feedback" style="margin-top:10px; font-weight:bold;"></div>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let current = {};
+    let usedHint = false;
+
+    function generate() {
+        usedHint = false;
+        document.getElementById('teaching-box').style.display = 'none';
+        document.getElementById('feedback').innerText = "";
+        
+        const type = Math.floor(Math.random() * 3); // 0: 加減, 1: 乘除, 2: 兩步
+        let x = Math.floor(Math.random() * 10) + 2;
+        let a = Math.floor(Math.random() * 8) + 2;
+        
+        if (type === 0) { // 加減
+            current = { 
+                story: `小明有 x 粒糖，給了姐姐 ${a} 粒後餘下 ${x} 粒。`, 
+                eq: `x - ${a} = ${x}`, 
+                correct: x + a, 
+                hint: `這是「減法」方程。要把 <b>-${a}</b> 搬過等號對面，變成 <b>+${a}</b>。`,
+                pts: 10 
+            };
+        } else if (type === 1) { // 乘除
+            current = { 
+                story: `把 x 支鉛筆平分給 ${a} 位同學，每人得 ${x} 支。`, 
+                eq: `x ÷ ${a} = ${x}`, 
+                correct: x * a, 
+                hint: `這是「除法」方程。要把 <b>÷${a}</b> 搬過等號對面，變成 <b>×${a}</b>。`,
+                pts: 10 
+            };
+        } else { // 兩步運算
+            let b = 5;
+            let res = (a * x) + b;
+            current = { 
+                story: `x 的 ${a} 倍加 ${b} 等於 ${res}。求 x。`, 
+                eq: `${a}x + ${b} = ${res}`, 
+                correct: x, 
+                hint: `<b>兩步秘訣：先加減，後乘除。</b><br>1. 先把 +${b} 搬過去變成 -${b}。<br>2. 再把乘以 ${a} 搬過去變成除以 ${a}。`,
+                pts: 20 
+            };
+        }
+        document.getElementById('storyText').innerText = current.story;
+        document.getElementById('eqDisplay').innerText = current.eq;
+        document.getElementById('ansInput').value = "";
+    }
+
+    function showHelp() {
+        usedHint = true;
+        document.getElementById('teaching-box').style.display = 'block';
+        document.getElementById('teachContent').innerHTML = current.hint;
+    }
+
+    function handleCheck() {
+        const val = parseInt(document.getElementById('ansInput').value);
+        const fb = document.getElementById('feedback');
+        
+        if (val === current.correct) {
+            let finalPts = usedHint ? Math.floor(current.pts / 2) : current.pts;
+            score += finalPts;
+            document.getElementById('scoreDisplay').innerText = score;
+            fb.innerHTML = `🌟 答對了！${usedHint ? '(用了教學，得 '+finalPts+' 分)' : '+'+finalPts+' 分'}`;
+            fb.style.color = "green";
+            setTimeout(generate, 1500);
+        } else {
+            fb.innerText = "❌ 再試試看，或者點擊「不懂這題」看提示！";
+            fb.style.color = "red";
+        }
+    }
+
+    generate();
+</script>
+</body>
+</html>
